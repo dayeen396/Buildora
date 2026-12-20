@@ -1,14 +1,17 @@
 import { DEFAULT_BUSINESS_TIMEZONE } from '@buildora/shared';
 import { z } from 'zod';
 
-const DEFAULT_DEV_DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/buildora?schema=public';
+const DEFAULT_DEV_DATABASE_URL =
+  'postgresql://postgres:postgres@localhost:5432/buildora?schema=public';
 
 export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     APP_TIMEZONE: z.string().min(1).default(DEFAULT_BUSINESS_TIMEZONE),
-    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
     DATABASE_URL: z.string().url().optional(),
     CORS_ORIGIN: z.string().default('http://localhost:5173'),
     S3_ENDPOINT: z.string().url().optional(),

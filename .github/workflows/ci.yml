@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Build, Lint, Migrate & Test
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: buildora_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared package
+        run: pnpm --filter @buildora/shared build
+
+      - name: Lint and check module boundaries
+        run: pnpm lint
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Run unit and property tests
+        run: pnpm test:unit
+
+      - name: Apply PostgreSQL migrations from scratch
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/buildora_ci?schema=public
+          MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/buildora_ci?schema=public
+        run: pnpm db:migrate
+
+      - name: Run integration tests against real PostgreSQL containers
+        run: pnpm test:integration
+
+      - name: Build all workspaces
+        run: pnpm build

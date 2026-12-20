@@ -120,7 +120,9 @@ describe('PostgreSQL roles, privileges, and forbid_update_delete() (integration)
     expect(rows.rows.length).toBeGreaterThanOrEqual(1);
 
     await expect(
-      readonlyClient.query(`INSERT INTO public._foundation_append_only_probe (note) VALUES ('nope')`),
+      readonlyClient.query(
+        `INSERT INTO public._foundation_append_only_probe (note) VALUES ('nope')`,
+      ),
     ).rejects.toThrow(/permission denied/i);
   });
 });

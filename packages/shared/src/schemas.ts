@@ -26,7 +26,10 @@ export const nonNegativeMoneyStringSchema = moneyStringSchema.refine(
 export const rateStringSchema = z
   .string()
   .trim()
-  .regex(RATE_STRING_REGEX, 'Must be a valid decimal rate/quantity string with up to 6 decimal places');
+  .regex(
+    RATE_STRING_REGEX,
+    'Must be a valid decimal rate/quantity string with up to 6 decimal places',
+  );
 
 export const businessDateSchema = z
   .string()

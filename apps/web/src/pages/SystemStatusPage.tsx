@@ -107,10 +107,14 @@ export function SystemStatusPage() {
       />
 
       <section className="rounded-lg border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">Money Input Verification (Strings Only)</h2>
+        <h2 className="text-sm font-semibold text-slate-900">
+          Money Input Verification (Strings Only)
+        </h2>
         <p className="mt-1 text-xs text-slate-500">
           Uses decimal.js half-up rounding on blur. Current string value:{' '}
-          <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">{sampleAmount || '""'}</code>
+          <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">
+            {sampleAmount || '""'}
+          </code>
         </p>
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="sm:w-64">
