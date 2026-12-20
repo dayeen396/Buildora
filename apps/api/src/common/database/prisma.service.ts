@@ -43,8 +43,33 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   /**
    * Returns a tenant/project/branch-scoped Prisma client extension for the given user scope.
    */
-  forScope(scope: UserAccessScope, tx?: DbTransactionClient): ScopedPrismaClient {
-    return createScopedClient(tx ?? this, scope);
+  forScope(scope: UserAccessScope): ScopedPrismaClient {
+    return createScopedClient(this, scope);
+  }
+
+  /**
+   * Executes `fn` inside a single PostgreSQL transaction where `tx` automatically enforces
+   * company, branch, and project scoping on every query.
+   */
+  async runInScopedTransaction<T>(
+    scope: UserAccessScope,
+    fn: (tx: DbTransactionClient) => Promise<T>,
+    options: RunInTransactionOptions = {},
+  ): Promise<T> {
+    if (options.tx) {
+      return fn(options.tx);
+    }
+
+    const scoped = this.forScope(scope);
+    return withDbRetry(
+      () =>
+        scoped.$transaction((tx) => fn(tx as unknown as DbTransactionClient), {
+          isolationLevel: options.isolationLevel ?? Prisma.TransactionIsolationLevel.ReadCommitted,
+          maxWait: options.maxWait ?? 5_000,
+          timeout: options.timeout ?? 15_000,
+        }),
+      options.retry,
+    );
   }
 
   /**

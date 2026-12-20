@@ -61,11 +61,11 @@ jobs:
       - name: Run unit and property tests
         run: pnpm test:unit
 
-      - name: Apply PostgreSQL migrations from scratch
+      - name: Apply PostgreSQL migrations and verify idempotent seed
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/buildora_ci?schema=public
           MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/buildora_ci?schema=public
-        run: pnpm db:migrate
+        run: pnpm db:migrate && pnpm db:seed && pnpm db:seed
 
       - name: Run integration tests against real PostgreSQL containers
         run: pnpm test:integration

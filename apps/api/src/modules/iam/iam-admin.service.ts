@@ -184,9 +184,8 @@ export class IamAdminService {
       parallelism: 1,
     });
 
-    const created = await this.prisma.runInTransaction(async (tx) => {
-      const scopedTx = this.prisma.forScope(auth.scope, tx);
-      const user = await scopedTx.user.create({
+    const created = await this.prisma.runInScopedTransaction(auth.scope, async (tx) => {
+      const user = await tx.user.create({
         data: {
           companyId: auth.companyId,
           email,
@@ -256,10 +255,9 @@ export class IamAdminService {
         })
       : undefined;
 
-    await this.prisma.runInTransaction(async (tx) => {
+    await this.prisma.runInScopedTransaction(auth.scope, async (tx) => {
       await lockRowForUpdate(tx, 'users', existing.id);
-      const scopedTx = this.prisma.forScope(auth.scope, tx);
-      const updated = await scopedTx.user.update({
+      const updated = await tx.user.update({
         where: { id: existing.id },
         data: {
           fullName: input.fullName ?? existing.fullName,
@@ -605,9 +603,8 @@ export class IamAdminService {
       );
     }
 
-    return this.prisma.runInTransaction(async (tx) => {
-      const scopedTx = this.prisma.forScope(auth.scope, tx);
-      const created = await scopedTx.roleAssignmentRequest.create({
+    return this.prisma.runInScopedTransaction(auth.scope, async (tx) => {
+      const created = await tx.roleAssignmentRequest.create({
         data: {
           companyId: auth.companyId,
           targetUserId: targetUser.id,
@@ -653,11 +650,10 @@ export class IamAdminService {
     input: ReviewRoleAssignmentRequest,
     meta: RequestMeta,
   ) {
-    return this.prisma.runInTransaction(async (tx) => {
+    return this.prisma.runInScopedTransaction(auth.scope, async (tx) => {
       await lockRowForUpdate(tx, 'role_assignment_requests', requestId);
-      const scopedTx = this.prisma.forScope(auth.scope, tx);
 
-      const req = await scopedTx.roleAssignmentRequest.findFirst({
+      const req = await tx.roleAssignmentRequest.findFirst({
         where: { id: requestId },
         include: { role: true, targetUser: true },
       });
@@ -683,7 +679,7 @@ export class IamAdminService {
         );
       }
 
-      const updated = await scopedTx.roleAssignmentRequest.update({
+      const updated = await tx.roleAssignmentRequest.update({
         where: { id: req.id },
         data: {
           status: 'APPROVED',
@@ -745,11 +741,10 @@ export class IamAdminService {
     input: ReviewRoleAssignmentRequest,
     meta: RequestMeta,
   ) {
-    return this.prisma.runInTransaction(async (tx) => {
+    return this.prisma.runInScopedTransaction(auth.scope, async (tx) => {
       await lockRowForUpdate(tx, 'role_assignment_requests', requestId);
-      const scopedTx = this.prisma.forScope(auth.scope, tx);
 
-      const req = await scopedTx.roleAssignmentRequest.findFirst({
+      const req = await tx.roleAssignmentRequest.findFirst({
         where: { id: requestId },
         include: { role: true },
       });
@@ -775,7 +770,7 @@ export class IamAdminService {
         );
       }
 
-      const updated = await scopedTx.roleAssignmentRequest.update({
+      const updated = await tx.roleAssignmentRequest.update({
         where: { id: req.id },
         data: {
           status: 'REJECTED',
@@ -853,11 +848,10 @@ export class IamAdminService {
     const branchIds = Array.from(new Set(input.branchIds));
     const projectIds = Array.from(new Set(input.projectIds));
 
-    await this.prisma.runInTransaction(async (tx) => {
+    await this.prisma.runInScopedTransaction(auth.scope, async (tx) => {
       await lockRowForUpdate(tx, 'users', targetUserId);
-      const scopedTx = this.prisma.forScope(auth.scope, tx);
 
-      await scopedTx.user.update({
+      await tx.user.update({
         where: { id: targetUserId },
         data: {
           allBranchesAccess: input.allBranchesAccess,
