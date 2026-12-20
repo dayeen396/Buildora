@@ -3,5 +3,6 @@ dist/
 build/
 coverage/
 pnpm-lock.yaml
+.github/modernize/
 apps/api/openapi.json
 apps/api/prisma/migrations/

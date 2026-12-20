@@ -14,6 +14,7 @@ export default tseslint.config(
       '**/build/**',
       '**/node_modules/**',
       '**/coverage/**',
+      '.github/modernize/**',
       'apps/api/openapi.json',
       '.dependency-cruiser.cjs',
     ],

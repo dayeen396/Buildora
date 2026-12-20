@@ -3,6 +3,7 @@ import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 
+import { Public } from '../../common/auth/auth.decorators';
 import { HealthService } from './health.service';
 
 @ApiTags('Health')
@@ -10,6 +11,7 @@ import { HealthService } from './health.service';
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}
 
+  @Public()
   @Get('healthz')
   @ApiOperation({ summary: 'Check API, database connectivity, and migration state' })
   @ApiResponse({ status: 200, description: 'Service and database are healthy' })

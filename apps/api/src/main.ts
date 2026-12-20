@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 
 import { NestFactory } from '@nestjs/core';
+import cookieParser from 'cookie-parser';
 import { Logger } from 'nestjs-pino';
 
 import { AppModule } from './app.module';
@@ -15,8 +16,9 @@ async function bootstrap(): Promise<void> {
 
   const config = app.get(AppConfigService);
 
+  app.use(cookieParser());
   app.enableCors({
-    origin: config.corsOrigin.split(',').map((origin) => origin.trim()),
+    origin: config.allowedOrigins,
     credentials: true,
   });
 
