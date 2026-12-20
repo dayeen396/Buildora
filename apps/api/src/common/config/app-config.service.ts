@@ -37,4 +37,34 @@ export class AppConfigService {
   get corsOrigin(): string {
     return this.env.CORS_ORIGIN;
   }
+
+  get allowedOrigins(): string[] {
+    return this.env.CORS_ORIGIN.split(',')
+      .map((origin) => origin.trim())
+      .filter((origin) => origin.length > 0);
+  }
+
+  get sessionIdleTimeoutMs(): number {
+    return Math.round(this.env.SESSION_IDLE_TIMEOUT_MINUTES * 60 * 1000);
+  }
+
+  get sessionAbsoluteTimeoutMs(): number {
+    return Math.round(this.env.SESSION_ABSOLUTE_TIMEOUT_HOURS * 60 * 60 * 1000);
+  }
+
+  get mfaEncryptionKey(): string {
+    return this.env.MFA_ENCRYPTION_KEY;
+  }
+
+  get cookieSecure(): boolean {
+    return this.env.COOKIE_SECURE;
+  }
+
+  get authRateLimitMax(): number {
+    return this.env.AUTH_RATE_LIMIT_MAX;
+  }
+
+  get authRateLimitWindowMs(): number {
+    return this.env.AUTH_RATE_LIMIT_WINDOW_SECONDS * 1000;
+  }
 }

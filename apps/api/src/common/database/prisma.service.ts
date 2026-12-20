@@ -1,8 +1,10 @@
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
 
+import type { UserAccessScope } from '../auth/auth-context.types';
 import { AppConfigService } from '../config/app-config.service';
 import { type DbRetryOptions, withDbRetry } from './retry.helper';
+import { createScopedClient, type ScopedPrismaClient } from './scoped-prisma.extension';
 
 export type DbTransactionClient = Prisma.TransactionClient;
 
@@ -36,6 +38,13 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
 
   async onModuleDestroy(): Promise<void> {
     await this.$disconnect();
+  }
+
+  /**
+   * Returns a tenant/project/branch-scoped Prisma client extension for the given user scope.
+   */
+  forScope(scope: UserAccessScope, tx?: DbTransactionClient): ScopedPrismaClient {
+    return createScopedClient(tx ?? this, scope);
   }
 
   /**

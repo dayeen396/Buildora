@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 const DEFAULT_DEV_DATABASE_URL =
   'postgresql://postgres:postgres@localhost:5432/buildora?schema=public';
+const DEFAULT_DEV_MFA_KEY = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
 export const envSchema = z
   .object({
@@ -14,6 +15,15 @@ export const envSchema = z
       .default('info'),
     DATABASE_URL: z.string().url().optional(),
     CORS_ORIGIN: z.string().default('http://localhost:5173'),
+    SESSION_IDLE_TIMEOUT_MINUTES: z.coerce.number().positive().default(30),
+    SESSION_ABSOLUTE_TIMEOUT_HOURS: z.coerce.number().positive().default(12),
+    MFA_ENCRYPTION_KEY: z.string().min(32).optional(),
+    COOKIE_SECURE: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((v) => (v === undefined ? undefined : v === 'true')),
+    AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(25),
+    AUTH_RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().min(1).default(60),
     S3_ENDPOINT: z.string().url().optional(),
     S3_REGION: z.string().optional(),
     S3_BUCKET: z.string().optional(),
@@ -30,10 +40,19 @@ export const envSchema = z
         message: 'DATABASE_URL is strictly required in production',
       });
     }
+    if (data.NODE_ENV === 'production' && !data.MFA_ENCRYPTION_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['MFA_ENCRYPTION_KEY'],
+        message: 'MFA_ENCRYPTION_KEY is strictly required in production',
+      });
+    }
   })
   .transform((data) => ({
     ...data,
     DATABASE_URL: data.DATABASE_URL ?? DEFAULT_DEV_DATABASE_URL,
+    MFA_ENCRYPTION_KEY: data.MFA_ENCRYPTION_KEY ?? DEFAULT_DEV_MFA_KEY,
+    COOKIE_SECURE: data.COOKIE_SECURE ?? data.NODE_ENV === 'production',
   }));
 
 export type AppEnv = z.infer<typeof envSchema>;
