@@ -1,0 +1,63 @@
+import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Prisma, PrismaClient } from '@prisma/client';
+
+import { AppConfigService } from '../config/app-config.service';
+import { type DbRetryOptions, withDbRetry } from './retry.helper';
+
+export type DbTransactionClient = Prisma.TransactionClient;
+
+export interface RunInTransactionOptions {
+  /**
+   * If a caller already opened a transaction, pass it here so nested service calls
+   * compose cleanly inside a single atomic database transaction.
+   */
+  tx?: DbTransactionClient;
+  isolationLevel?: Prisma.TransactionIsolationLevel;
+  maxWait?: number;
+  timeout?: number;
+  retry?: DbRetryOptions;
+}
+
+@Injectable()
+export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
+  constructor(config: AppConfigService) {
+    super({
+      datasources: {
+        db: {
+          url: config.databaseUrl,
+        },
+      },
+    });
+  }
+
+  async onModuleInit(): Promise<void> {
+    await this.$connect();
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    await this.$disconnect();
+  }
+
+  /**
+   * Executes `fn` inside a single PostgreSQL transaction, passing `tx` down.
+   * Automatically retries top-level transactions on deadlock (40P01) or serialization (40001) failures.
+   */
+  async runInTransaction<T>(
+    fn: (tx: DbTransactionClient) => Promise<T>,
+    options: RunInTransactionOptions = {},
+  ): Promise<T> {
+    if (options.tx) {
+      return fn(options.tx);
+    }
+
+    return withDbRetry(
+      () =>
+        this.$transaction((tx) => fn(tx), {
+          isolationLevel: options.isolationLevel ?? Prisma.TransactionIsolationLevel.ReadCommitted,
+          maxWait: options.maxWait ?? 5_000,
+          timeout: options.timeout ?? 15_000,
+        }),
+      options.retry,
+    );
+  }
+}
