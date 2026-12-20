@@ -2,10 +2,25 @@ import { type ApiErrorResponse, apiErrorResponseSchema, ErrorType } from '@build
 
 const ERROR_CODE_MESSAGES: Record<string, string> = {
   VALIDATION_FAILED: 'Please review the highlighted fields and try again.',
+  INVALID_CREDENTIALS: 'Invalid email or password.',
+  SESSION_EXPIRED: 'Your session has expired. Please sign in again.',
+  MFA_REQUIRED: 'Please complete multi-factor authentication to continue.',
+  MFA_ENROLLMENT_REQUIRED: 'Your role requires setting up MFA before continuing.',
+  INVALID_MFA_CODE: 'Invalid verification or recovery code.',
+  PERMISSION_DENIED: 'You do not have permission to perform this action.',
+  DUAL_ADMIN_APPROVAL_REQUIRED:
+    'Granting a finance posting role requires approval from a second administrator.',
+  SELF_APPROVAL_FORBIDDEN: 'A second administrator must approve this request.',
+  SUPER_ADMIN_FINANCE_FORBIDDEN:
+    'Super Administrator cannot hold approve, post, or reverse permissions on money documents.',
+  AUDITOR_READ_ONLY: 'Internal Auditor is strictly read-only everywhere.',
+  AUDIT_LOG_AUDITOR_ONLY: 'Audit log access is restricted to Internal Auditor.',
+  RATE_LIMITED: 'Too many attempts. Please wait a moment and try again.',
+  CSRF_ORIGIN_MISMATCH: 'Request blocked due to an invalid origin.',
   PERIOD_CLOSED: 'This accounting period is closed. Choose an open period.',
   APPEND_ONLY: 'Posted records cannot be modified or deleted. Create a reversal instead.',
   INSUFFICIENT_STOCK: 'Insufficient stock available for this issue.',
-  UNAUTHORIZED: 'Your session has expired. Please sign in again.',
+  UNAUTHORIZED: 'Please sign in to continue.',
   FORBIDDEN: 'You do not have permission to perform this action.',
   INTERNAL_SERVER_ERROR: 'A server error occurred. Please retry or contact support.',
   NETWORK_ERROR: 'Unable to reach the server. Check your connection and try again.',
@@ -72,6 +87,7 @@ export function createApiClient(baseUrl: string = DEFAULT_BASE_URL) {
     try {
       response = await fetch(url, {
         ...rest,
+        credentials: 'include',
         headers: mergedHeaders,
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });

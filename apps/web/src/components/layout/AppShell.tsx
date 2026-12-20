@@ -1,14 +1,72 @@
-import { Activity, Building2, Menu, X } from 'lucide-react';
+import {
+  Activity,
+  Building2,
+  FileSearch,
+  FolderKey,
+  LogOut,
+  Menu,
+  Shield,
+  ShieldCheck,
+  Users,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 
+import { StatusBadge } from '@/components/base/StatusBadge';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
 
-const NAV_ITEMS = [{ to: '/', label: 'System Status', icon: Activity }];
+export interface NavItemConfig {
+  to: string;
+  label: string;
+  icon: typeof Activity;
+  requiredPermission?: string;
+}
+
+export const APP_NAV_ITEMS: readonly NavItemConfig[] = [
+  { to: '/', label: 'Overview', icon: Activity },
+  {
+    to: '/iam/users',
+    label: 'Users & Approvals',
+    icon: Users,
+    requiredPermission: 'iam.users.view',
+  },
+  {
+    to: '/iam/roles',
+    label: 'Roles & Matrix',
+    icon: Shield,
+    requiredPermission: 'iam.roles.view',
+  },
+  {
+    to: '/iam/access',
+    label: 'Project & Branch Access',
+    icon: FolderKey,
+    requiredPermission: 'iam.access.view',
+  },
+  {
+    to: '/iam/audit-logs',
+    label: 'Audit Logs',
+    icon: FileSearch,
+    requiredPermission: 'iam.audit_logs.view',
+  },
+  { to: '/security', label: 'Sessions & MFA', icon: ShieldCheck },
+];
 
 export function AppShell() {
+  const navigate = useNavigate();
+  const { session, hasPermission, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const visibleNavItems = APP_NAV_ITEMS.filter(
+    (item) => !item.requiredPermission || hasPermission(item.requiredPermission),
+  );
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -28,22 +86,38 @@ export function AppShell() {
             <span>Buildora ERP</span>
           </div>
         </div>
-        <span className="text-xs font-medium text-slate-500">Foundation</span>
+
+        {session ? (
+          <div className="flex items-center gap-3">
+            <div className="hidden text-right sm:block">
+              <div className="text-xs font-medium text-slate-900">{session.user.fullName}</div>
+              <div className="flex items-center justify-end gap-1">
+                {session.user.roles.map((r) => (
+                  <StatusBadge key={r.id} status="active" label={r.name} tone="info" />
+                ))}
+              </div>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => void handleLogout()}>
+              <LogOut className="h-3.5 w-3.5" />
+              Sign out
+            </Button>
+          </div>
+        ) : null}
       </header>
 
       <div className="mx-auto flex max-w-7xl">
         <aside
           className={cn(
-            'fixed inset-y-14 left-0 z-20 w-60 border-r border-slate-200 bg-white p-4 transition-transform lg:static lg:block lg:translate-x-0',
+            'fixed inset-y-14 left-0 z-20 w-64 border-r border-slate-200 bg-white p-4 transition-transform lg:static lg:block lg:translate-x-0',
             mobileMenuOpen ? 'translate-x-0' : '-translate-x-full',
           )}
         >
-          <nav className="space-y-1">
-            {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          <nav aria-label="Primary navigation" className="space-y-1">
+            {visibleNavItems.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
-                end
+                end={to === '/'}
                 onClick={() => setMobileMenuOpen(false)}
                 className={({ isActive }) =>
                   cn(

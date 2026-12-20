@@ -1,4 +1,4 @@
-import { type HealthResponse, healthResponseSchema } from '@buildora/shared';
+import { type HealthResponse, healthResponseSchema, TIER1_MODULES } from '@buildora/shared';
 import { useQuery } from '@tanstack/react-query';
 import { type ColumnDef } from '@tanstack/react-table';
 import { RefreshCw } from 'lucide-react';
@@ -9,6 +9,7 @@ import { DataTable } from '@/components/base/DataTable';
 import { MoneyInput } from '@/components/base/MoneyInput';
 import { StatusBadge } from '@/components/base/StatusBadge';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/context/AuthContext';
 import { apiClient, ApiClientError } from '@/lib/api-client';
 
 interface SystemCheckRow {
@@ -39,6 +40,7 @@ async function fetchHealth(): Promise<HealthResponse> {
 }
 
 export function SystemStatusPage() {
+  const { session } = useAuth();
   const [sampleAmount, setSampleAmount] = useState('1000.00');
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -71,13 +73,21 @@ export function SystemStatusPage() {
       ]
     : [];
 
+  const permittedModules = TIER1_MODULES.filter((mod) =>
+    (session?.user.permissions ?? []).some((perm) => perm.startsWith(`${mod}.`)),
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">System Foundation</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+            Workspace Overview
+          </h1>
           <p className="text-sm text-slate-500">
-            Live database connectivity, migration verification, and base ERP UI primitives.
+            Signed in as <strong>{session?.user.fullName}</strong> ({session?.user.email}) —{' '}
+            {session?.user.permissions.length ?? 0} active permissions across{' '}
+            {permittedModules.length} module(s).
           </p>
         </div>
         <Button
@@ -90,6 +100,25 @@ export function SystemStatusPage() {
           Refresh Health
         </Button>
       </div>
+
+      <section className="rounded-lg border border-slate-200 bg-white p-4">
+        <h2 className="text-sm font-semibold text-slate-900">Your Accessible Modules & Scope</h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Company: <code className="font-mono">{session?.user.companyId}</code> · Branches:{' '}
+          {session?.user.scope.allBranches
+            ? 'All branches'
+            : `${session?.user.scope.branchIds.length ?? 0} assigned`}{' '}
+          · Projects:{' '}
+          {session?.user.scope.allProjects
+            ? 'All projects'
+            : `${session?.user.scope.projectIds.length ?? 0} assigned`}
+        </p>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {permittedModules.map((mod) => (
+            <StatusBadge key={mod} status="open" label={mod} />
+          ))}
+        </div>
+      </section>
 
       {healthQuery.isError ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
