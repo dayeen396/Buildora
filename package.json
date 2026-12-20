@@ -20,6 +20,7 @@
     "test:integration": "pnpm --filter @buildora/api test:integration",
     "db:generate": "pnpm --filter @buildora/api db:generate",
     "db:migrate": "node ops/scripts/db-migrate.mjs",
+    "db:seed": "node ops/scripts/db-seed.mjs",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -50,6 +51,7 @@
       "@prisma/client",
       "@prisma/engines",
       "@swc/core",
+      "argon2",
       "esbuild",
       "prisma"
     ]

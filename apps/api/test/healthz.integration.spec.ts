@@ -45,8 +45,8 @@ describe('GET /healthz (integration)', () => {
 
     expect(parsed.status).toBe('ok');
     expect(parsed.database.connected).toBe(true);
-    expect(parsed.database.migrations.appliedCount).toBeGreaterThanOrEqual(1);
-    expect(parsed.database.migrations.latestMigration).toBe('20261221000000_init_foundation');
+    expect(parsed.database.migrations.appliedCount).toBeGreaterThanOrEqual(2);
+    expect(parsed.database.migrations.latestMigration).toBe('20261221010000_iam_and_audit_logs');
     expect(parsed.database.migrations.hasFailedMigrations).toBe(false);
   });
 });
